@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lean-janitor"
+version = "0.1.0"
+description = "Door check and troublemaker for Lean 4 statements: does it compile, is it false in a small case, are its hypotheses contradictory?"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+lean-janitor = "lean_janitor.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lean_janitor"]
