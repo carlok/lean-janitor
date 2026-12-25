@@ -21,6 +21,15 @@ class Text(unittest.TestCase):
         self.assertFalse(cli.confirmed("a", row("'b' does not depend on any axioms")))
         self.assertFalse(cli.confirmed("a", {"failed": "x"}))
 
+    def test_start_error(self):
+        paths = "\n".join(f"/a/{i}" for i in range(9))
+        e = cli.start_error(f"uncaught exception: unknown module prefix 'Mathlib'\n\nNo directory\n{paths}")
+        self.assertIsInstance(e, cli.SetupError)
+        self.assertIn("`Mathlib` is not built", str(e))
+        self.assertNotIn("/a/8", str(e))
+        self.assertIsInstance(cli.start_error("object file 'x.olean' of module A.B does not exist"), ImportError)
+        self.assertIsInstance(cli.start_error(""), cli.SetupError)
+
     def test_case_text(self):
         self.assertEqual(cli.case_text(["n", "i", "h"], ["(0)", "inferInstance", "(by simp)"]), "n = 0")
 

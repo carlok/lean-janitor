@@ -54,6 +54,21 @@ def imports_of(text: str) -> tuple[str, ...]:
     return tuple(sorted(set(mods)))
 
 
+def start_error(text: str) -> Exception:
+    """Whose fault it is that Lean did not start. A missing file of a library that is there is
+    the statement's fault. Anything else is ours or the project's, and must not be blamed on it."""
+    text = text.strip() or "no message"
+    # The reason comes first. After it Lean lists the whole search path.
+    short = "\n".join([line for line in text.splitlines() if line.strip()][:4])
+    prefix = re.search(r"unknown module prefix '(.+?)'", text)
+    if prefix:
+        return SetupError(f"The library `{prefix.group(1)}` is not built in this project, or does not "
+                          f"exist. Try `lake exe cache get` and `lake build` there.\n{short}")
+    if re.search(r"object file .* does not exist", text):
+        return ImportError(short)
+    return SetupError(short)
+
+
 class Session:
     """One Lean process with the imports loaded. It is started again if a file kills it."""
 
@@ -72,12 +87,7 @@ class Session:
         threading.Thread(target=self.read, args=(self.proc, self.lines), daemon=True).start()
         if self.reply(self.args.startup) is None:
             self.log.seek(0)
-            text = "\n".join((self.noise + self.log.read().splitlines())[-6:])
-            # An import that does not exist is the files' fault. Anything else is ours or the
-            # project's, and must not be blamed on them.
-            if re.search(r"unknown module prefix|object file .* does not exist", text):
-                raise ImportError(text)
-            raise SetupError(text or "no message")
+            raise start_error("\n".join(self.noise + self.log.read().splitlines()))
 
     @staticmethod
     def read(proc, lines) -> None:
