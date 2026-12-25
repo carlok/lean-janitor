@@ -14,3 +14,20 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 tests/test_text.py
+  cases:
+    # The test cases include false, vacuous and broken statements, and each must be found.
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        with:
+          lake-package-directory: tests/project
+          build: true
+          test: false
+          lint: false
+      - run: python3 tests/test_cases.py
+        env:
+          JANITOR_PROJECT: ${{ github.workspace }}/tests/project
