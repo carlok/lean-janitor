@@ -7,6 +7,14 @@ on:
         description: Git pathspecs of the files to look at, separated by spaces.
         type: string
         default: "*.lean"
+      directory:
+        description: The folder of the Lake project.
+        type: string
+        default: "."
+      options:
+        description: Lean options that the project's lakefile sets, such as autoImplicit=false, separated by spaces.
+        type: string
+        default: ""
       changed-only:
         description: On a pull request, look only at the files it changes.
         type: boolean
@@ -44,12 +52,15 @@ jobs:
         run: mv .lean-janitor-src "$RUNNER_TEMP/lean-janitor"
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
         with:
+          lake-package-directory: ${{ inputs.directory }}
           build: ${{ inputs.build }}
           test: false
           lint: false
       - name: Look
         env:
           FILES: ${{ inputs.files }}
+          DIRECTORY: ${{ inputs.directory }}
+          OPTIONS: ${{ inputs.options }}
           CHANGED_ONLY: ${{ inputs.changed-only }}
           FAIL_ON: ${{ inputs.fail-on }}
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -63,8 +74,11 @@ jobs:
           fi
           mapfile -d '' files < "$RUNNER_TEMP/files"
           if [ "${#files[@]}" -eq 0 ]; then echo "No files to look at." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          flags=()
+          for option in $OPTIONS; do flags+=(--option "$option"); done
           code=0
-          PYTHONPATH="$RUNNER_TEMP/lean-janitor/src" python3 -m lean_janitor.cli --fail-on "$FAIL_ON" \
+          PYTHONPATH="$RUNNER_TEMP/lean-janitor/src" python3 -m lean_janitor.cli --project "$DIRECTORY" \
+            --fail-on "$FAIL_ON" "${flags[@]}" \
             --json "$RUNNER_TEMP/janitor.json" --markdown "$RUNNER_TEMP/janitor.md" -- "${files[@]}" || code=$?
           if [ -f "$RUNNER_TEMP/janitor.md" ]; then cat "$RUNNER_TEMP/janitor.md" >> "$GITHUB_STEP_SUMMARY"; fi
           exit "$code"

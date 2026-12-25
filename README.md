@@ -53,7 +53,7 @@ PYTHONPATH=src python3 -m lean_janitor.cli --project path/to/project Statement.l
 lakefile sets, and `--fail-on` chooses which findings give exit code 1. Exit code 2 means that Lean could not
 start and nothing was examined.
 
-As a GitHub workflow, from a Lake project (once this repository is public):
+As a GitHub workflow, from a repository with a Lake project:
 
 ```yaml
 jobs:
@@ -62,6 +62,8 @@ jobs:
     with:
       janitor_ref: FULL_COMMIT
       files: "Statements/*.lean"
+      directory: "."                # the folder of the Lake project
+      options: autoImplicit=false   # as in the lakefile, if it sets any
 ```
 
 On a pull request it looks only at the changed files. The report goes to the run's summary page. It never
